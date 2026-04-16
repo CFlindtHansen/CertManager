@@ -1,0 +1,158 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Government/public sector palette — authoritative navy, cool grays, amber warning, teal accent */
+@layer base {
+  :root {
+    /* Surfaces */
+    --background: 220 20% 97%;
+    --foreground: 222 30% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 12%;
+
+    /* Primary — navy blue (government / trust) */
+    --primary: 222 65% 28%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary — cool slate */
+    --secondary: 215 20% 92%;
+    --secondary-foreground: 222 30% 25%;
+
+    /* Muted */
+    --muted: 215 15% 94%;
+    --muted-foreground: 215 15% 48%;
+
+    /* Accent — teal */
+    --accent: 187 72% 38%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Status colors */
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 215 15% 85%;
+    --input: 215 15% 85%;
+    --ring: 222 65% 28%;
+    --radius: 0.5rem;
+
+    /* Chart colors */
+    --chart-1: 222 65% 28%;
+    --chart-2: 187 72% 38%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 142 55% 38%;
+    --chart-5: 0 72% 45%;
+
+    /* Custom semantic tokens */
+    --color-expired: 0 72% 45%;
+    --color-expiring: 38 92% 50%;
+    --color-active: 142 55% 38%;
+    --color-renewed: 187 72% 38%;
+  }
+
+  .dark {
+    --background: 222 25% 9%;
+    --foreground: 215 15% 88%;
+    --card: 222 22% 12%;
+    --card-foreground: 215 15% 88%;
+    --popover: 222 22% 14%;
+    --popover-foreground: 215 15% 88%;
+    --primary: 215 70% 60%;
+    --primary-foreground: 222 25% 8%;
+    --secondary: 222 18% 18%;
+    --secondary-foreground: 215 15% 80%;
+    --muted: 222 18% 16%;
+    --muted-foreground: 215 12% 55%;
+    --accent: 187 60% 50%;
+    --accent-foreground: 222 25% 8%;
+    --destructive: 0 65% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 15% 22%;
+    --input: 222 15% 22%;
+    --ring: 215 70% 60%;
+    --chart-1: 215 70% 60%;
+    --chart-2: 187 60% 50%;
+    --chart-3: 38 85% 60%;
+    --chart-4: 142 50% 50%;
+    --chart-5: 0 65% 58%;
+    --color-expired: 0 65% 58%;
+    --color-expiring: 38 85% 60%;
+    --color-active: 142 50% 50%;
+    --color-renewed: 187 60% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    scroll-padding-top: 4rem;
+  }
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100dvh;
+    line-height: 1.6;
+    font-family: var(--font-body, 'DM Sans', sans-serif);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
+
+/* Timeline styles */
+.timeline-line {
+  position: relative;
+}
+.timeline-line::before {
+  content: '';
+  position: absolute;
+  left: 1.25rem;
+  top: 2rem;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, hsl(var(--border)), transparent);
+}
+
+/* Status badge animations */
+@keyframes pulse-warning {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.badge-expiring { animation: pulse-warning 2s ease-in-out infinite; }
+
+/* Progress bar */
+.progress-bar-fill {
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Checklist item transition */
+.checklist-item {
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.checklist-item.completed {
+  opacity: 0.6;
+}
+
+/* Days counter */
+.days-critical { color: hsl(var(--color-expired)); font-weight: 700; }
+.days-warning { color: hsl(var(--color-expiring)); font-weight: 600; }
+.days-ok { color: hsl(var(--color-active)); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
