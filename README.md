@@ -17,6 +17,11 @@ docker compose up -d --build
 ```
 
 Compose-filen opretter en navngiven volume, `oces3_data`, så databasen bevares mellem restarts og redeploys.
+Hvis port `5000` allerede er optaget på serveren, kan du vælge en anden host-port:
+
+```bash
+APP_PORT=5006 docker compose up -d --build
+```
 
 ### Stop / opdater Compose deployment
 
