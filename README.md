@@ -23,6 +23,14 @@ Hvis port `5000` allerede er optaget på serveren, kan du vælge en anden host-p
 APP_PORT=5006 docker compose up -d --build
 ```
 
+Før første start kan du kopiere `.env.example` til `.env` og udfylde værdierne:
+
+```bash
+cp .env.example .env
+```
+
+Derefter redigerer du `.env` med dine egne værdier.
+
 ### Stop / opdater Compose deployment
 
 ```bash
@@ -51,6 +59,10 @@ docker run -d --name oces3-cert \
 
 - `PORT`: Port appen lytter på (default `5000`).
 - `DB_PATH`: Path til SQLite DB-filen (default `"/data/oces3.db"` i production).
+- `ADMIN_USERNAME`: Brugernavn til lokal admin-login.
+- `ADMIN_PASSWORD`: Kodeord til lokal admin-login.
+- `SESSION_SECRET`: Secret til signering af login-session-cookie.
+- `SECURE_COOKIES`: Sæt til `true` hvis appen kun kører bag HTTPS. Lad den være `false` ved simpel HTTP-deploy.
 
 ### Hurtig test
 

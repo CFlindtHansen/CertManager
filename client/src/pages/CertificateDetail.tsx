@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/ThemeProvider";
+import LogoutButton from "@/components/LogoutButton";
 import {
   ArrowLeft, Shield, CheckCircle2, AlertTriangle, XCircle,
   Clock, Sun, Moon, Info, ChevronDown, ChevronUp, Building2,
@@ -300,9 +301,12 @@ export default function CertificateDetail() {
               <p className="text-xs text-muted-foreground">{cert.system} · {cert.certType}</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Skift tema">
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </Button>
+          <div className="flex items-center gap-2">
+            <LogoutButton />
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Skift tema">
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
+          </div>
         </div>
       </header>
 

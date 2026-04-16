@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/ThemeProvider";
+import LogoutButton from "@/components/LogoutButton";
 import {
   Shield, Plus, Moon, Sun, AlertTriangle, CheckCircle2, Clock, XCircle,
   ChevronRight, Database, Mail, Building2, CreditCard, BarChart3, Trash2
@@ -276,6 +277,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <LogoutButton />
             <Button
               variant="ghost"
               size="icon"
