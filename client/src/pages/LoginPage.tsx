@@ -46,7 +46,7 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
           <div>
             <CardTitle>Log ind</CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
-              Log ind for at tilga appen.
+              Log ind for at tilgaa appen.
             </p>
           </div>
         </CardHeader>

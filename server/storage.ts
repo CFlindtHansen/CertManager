@@ -66,7 +66,7 @@ export interface IStorage {
   createChecklistItem(data: InsertChecklistItem): ChecklistItem;
   updateChecklistItem(id: number, data: Partial<InsertChecklistItem>): ChecklistItem | undefined;
   deleteChecklistItemsByCertificate(certId: number): void;
-  seedDefaultChecklist(certId: number, system: string): void;
+  seedDefaultChecklist(certId: number, provider: string): void;
 
   // Reminders
   getRemindersByCertificate(certId: number): Reminder[];
@@ -74,44 +74,23 @@ export interface IStorage {
   upsertReminder(data: InsertReminder): Reminder;
 }
 
-// Default checklist templates per system
+// Default checklist templates for certificate lifecycle tasks.
 const DEFAULT_CHECKLIST: Record<string, { category: string; title: string; description: string }[]> = {
-  generelt: [
-    { category: "generelt", title: "Verificér udløbsdato i MitID Erhverv", description: "Log ind på MitID Erhverv og find certifikatets udløbsdato under 'Certifikater'." },
-    { category: "generelt", title: "Bestil fornyet certifikat (90 dage før udløb)", description: "Gå til MitID Erhverv → Certifikater → Bestil nyt certifikat. Vælg OCES3-type (FOCES3/VOCES3/MOCES3)." },
-    { category: "generelt", title: "Download nyt certifikat (.p12)", description: "Hent det nye certifikat i PKCS#12-format (.p12) fra MitID Erhverv inden installering." },
-    { category: "generelt", title: "Test nyt certifikat i testmiljø", description: "Verificér at det nye certifikat virker i testmiljøet inden produktionsskift." },
-    { category: "generelt", title: "Opdatér certifikat i produktionssystem", description: "Erstat det gamle certifikat med det nye i det relevante systems konfiguration." },
-    { category: "generelt", title: "Notér ny serienummer og udløbsdato", description: "Registrér det nye certifikats serienummer og udløbsdato i dette system." },
+  lifecycle: [
+    { category: "lifecycle", title: "Bekræft udløbsdato og ejer", description: "Verificér certifikatets udløbsdato, tekniske ejer og forretningsansvarlige." },
+    { category: "lifecycle", title: "Bestil eller udsted erstatningscertifikat", description: "Start fornyelse eller genudstedelse hos den relevante certifikatudsteder i god tid." },
+    { category: "lifecycle", title: "Eksportér og opbevar materiale sikkert", description: "Hent certifikat, kæde og private nøgler i det nødvendige format og opbevar dem sikkert." },
+    { category: "lifecycle", title: "Test i ikke-produktionsmiljø", description: "Verificér installation og handshake i et sikkert test- eller stagingmiljø før produktion." },
+    { category: "lifecycle", title: "Rul ud i produktion", description: "Opdatér de relevante systemer, endpoints eller integrationskomponenter med det nye certifikat." },
+    { category: "lifecycle", title: "Dokumentér ændringen", description: "Registrér reference, udsteder, udløbsdato og eventuelle driftsnoter i systemet." },
   ],
-  mitid_erhverv: [
-    { category: "mitid_erhverv", title: "Log ind på MitID Erhverv", description: "Gå til erhverv.mitid.dk og log ind med medarbejder- eller virksomhedsidentifikation." },
-    { category: "mitid_erhverv", title: "Naviger til Certifikater", description: "Under 'Administration' → 'Certifikater' finder du alle aktive OCES3-certifikater." },
-    { category: "mitid_erhverv", title: "Kontrollér certifikattype", description: "FOCES3 = Funktionscertifikat (system-til-system). VOCES3 = Virksomhedscertifikat. MOCES3 = Medarbejdercertifikat." },
-    { category: "mitid_erhverv", title: "Angiv CVR-nummer og kontaktperson", description: "Under bestillingen skal CVR-nummer og ansvarlig kontaktperson registreres korrekt." },
-    { category: "mitid_erhverv", title: "Gennemfør signering med MitID", description: "Bestillingen skal signeres med en gyldigt MitID. Hav MitID-appen klar." },
-    { category: "mitid_erhverv", title: "Modtag certifikat og adgangskode", description: "Certifikat sendes via sikker mail. Adgangskode til .p12-filen sendes separat til kontaktperson." },
+  delivery: [
+    { category: "delivery", title: "Distribuér certifikatet til alle berørte systemer", description: "Sørg for at certifikatet er installeret i alle load balancers, tjenester, job-agenter eller klienter der bruger det." },
+    { category: "delivery", title: "Bekræft afhængigheder og kæder", description: "Kontrollér at intermediate/root certificates og eventuelle trust stores er opdaterede." },
   ],
-  datafordeler: [
-    { category: "datafordeler", title: "Log ind på Datafordeleren (selvbetjening)", description: "Gå til datafordeler.dk/selvbetjening og log ind med det eksisterende OCES3-certifikat." },
-    { category: "datafordeler", title: "Registrér nyt certifikat under 'Brugere'", description: "Under din tjenesteaftale → Brugere → Tilføj certifikat. Indsæt certifikatets public key (PEM-format)." },
-    { category: "datafordeler", title: "Aktivér det nye certifikat", description: "Verificér at det nye certifikat er aktiveret og har de korrekte rettigheder til de ønskede dataprodukter." },
-    { category: "datafordeler", title: "Test API-kald med nyt certifikat", description: "Foretag et test-API-kald (fx til Grunddataregistret) for at bekræfte at autentifikation virker." },
-    { category: "datafordeler", title: "Fjern det gamle certifikat", description: "Når nyt certifikat er verificeret, slet det gamle fra Datafordeleren for at undgå sikkerhedsrisici." },
-  ],
-  digital_post: [
-    { category: "digital_post", title: "Log ind på Digital Post administrationsmodul", description: "Gå til Digital Post løsningsplatform og log ind som administrator med OCES3-certifikat." },
-    { category: "digital_post", title: "Opdatér certifikat i systemintegration", description: "Under 'Integration' → 'Certifikater' uploades det nye OCES3-certifikat til afsendelsesautentifikation." },
-    { category: "digital_post", title: "Verificér CVR og afsenderautorisation", description: "Kontrollér at CVR-nummeret er korrekt tilknyttet og at afsenderrollen er aktiv." },
-    { category: "digital_post", title: "Test afsendelse af Digital Post", description: "Send en testbesked til en intern testmodtager for at bekræfte at signering og kryptering virker." },
-    { category: "digital_post", title: "Opdatér serviceaftale hos Digitaliseringsstyrelsen", description: "Hvis certifikatet er tilknyttet en serviceaftale, skal ændringen anmeldes til Digitaliseringsstyrelsen." },
-  ],
-  tinglysning: [
-    { category: "tinglysning", title: "Log ind på tinglysning.dk med eksisterende certifikat", description: "Verificér adgang til Tinglysningsretten via tinglysning.dk med det nuværende certifikat." },
-    { category: "tinglysning", title: "Kontakt Tinglysningsretten om certifikatskift", description: "Ring eller skriv til Tinglysningsrettens support (70 20 00 09) og informér om forestående certifikatopdatering." },
-    { category: "tinglysning", title: "Opdatér certifikat i tinglysningssystemet", description: "Upload det nye certifikat via tinglysning.dk → 'Mine certifikater' → 'Tilknyt nyt certifikat'." },
-    { category: "tinglysning", title: "Gennemfør testanmeldelse", description: "Foretag en testanmeldelse (fx en simple annotation) for at bekræfte at det nye certifikat fungerer." },
-    { category: "tinglysning", title: "Opdatér systemintegration (hvis relevant)", description: "Hvis tinglysning sker via systemintegration (API), opdatér certifikatkonfigurationen i det tekniske system." },
+  compliance: [
+    { category: "compliance", title: "Opdatér dokumentation og overvågning", description: "Registrér ændringen i runbooks, CMDB eller anden dokumentation og bekræft at overvågning/alarm dækker den nye udløbsdato." },
+    { category: "compliance", title: "Arkivér eller tilbagekald gammel identitet", description: "Deaktivér eller tilbagekald det gamle certifikat når overgangen er verificeret og sikker." },
   ],
 };
 
@@ -157,20 +136,19 @@ class StorageImpl implements IStorage {
     db.delete(checklistItems).where(eq(checklistItems.certificateId, certId)).run();
   }
 
-  seedDefaultChecklist(certId: number, system: string): void {
-    // Always include general steps
-    const allSteps = [...DEFAULT_CHECKLIST.generelt, ...DEFAULT_CHECKLIST.mitid_erhverv];
+  seedDefaultChecklist(certId: number, provider: string): void {
+    const allSteps = [
+      ...DEFAULT_CHECKLIST.lifecycle,
+      ...DEFAULT_CHECKLIST.delivery,
+      ...DEFAULT_CHECKLIST.compliance,
+    ];
 
-    // Add system-specific steps
-    const systemKey = system.toLowerCase().replace(/\s+/g, "_").replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a");
-    if (DEFAULT_CHECKLIST[systemKey]) {
-      allSteps.push(...DEFAULT_CHECKLIST[systemKey]);
-    } else if (system.toLowerCase().includes("datafordeler")) {
-      allSteps.push(...DEFAULT_CHECKLIST.datafordeler);
-    } else if (system.toLowerCase().includes("digital post")) {
-      allSteps.push(...DEFAULT_CHECKLIST.digital_post);
-    } else if (system.toLowerCase().includes("tinglysn")) {
-      allSteps.push(...DEFAULT_CHECKLIST.tinglysning);
+    if (provider.trim()) {
+      allSteps.splice(1, 0, {
+        category: "provider",
+        title: `Bekræft fornyelsesproces hos ${provider}`,
+        description: `Gennemgå ${provider}s krav til genudstedelse, validering og eksportformat før fornyelsen påbegyndes.`,
+      });
     }
 
     allSteps.forEach((step, index) => {

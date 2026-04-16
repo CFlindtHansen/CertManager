@@ -17,10 +17,10 @@ docker compose up -d --build
 ```
 
 Compose-filen opretter en navngiven volume, `oces3_data`, så databasen bevares mellem restarts og redeploys.
-Hvis port `5000` allerede er optaget på serveren, kan du vælge en anden host-port:
+Hvis standardporten er optaget på serveren, kan du vælge en anden port:
 
 ```bash
-APP_PORT=5006 docker compose up -d --build
+PORT=5007 docker compose up -d --build
 ```
 
 Før første start kan du kopiere `.env.example` til `.env` og udfylde værdierne:
@@ -46,9 +46,9 @@ Hvis du hellere vil køre uden Compose:
 mkdir -p /srv/oces3-cert
 
 docker run -d --name oces3-cert \
-  -p 5000:5000 \
+  -p 5006:5006 \
   -e NODE_ENV=production \
-  -e PORT=5000 \
+  -e PORT=5006 \
   -e DB_PATH=/data/oces3.db \
   -v /srv/oces3-cert:/data \
   --restart unless-stopped \
@@ -57,7 +57,7 @@ docker run -d --name oces3-cert \
 
 ### Miljøvariabler
 
-- `PORT`: Port appen lytter på (default `5000`).
+- `PORT`: Port appen lytter på (default `5006`).
 - `DB_PATH`: Path til SQLite DB-filen (default `"/data/oces3.db"` i production).
 - `ADMIN_USERNAME`: Brugernavn til lokal admin-login.
 - `ADMIN_PASSWORD`: Kodeord til lokal admin-login.
@@ -67,6 +67,6 @@ docker run -d --name oces3-cert \
 ### Hurtig test
 
 ```bash
-curl -sSf http://localhost:5000/api/certificates
+curl -sSf http://localhost:5006/api/certificates
 ```
 

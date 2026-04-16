@@ -46,8 +46,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const parsed = insertCertificateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
     const cert = storage.createCertificate(parsed.data);
-    // Seed default checklist based on system
-    storage.seedDefaultChecklist(cert.id, cert.system);
+    storage.seedDefaultChecklist(cert.id, cert.provider);
     res.status(201).json(cert);
   });
 
@@ -118,50 +117,50 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.post("/api/seed", (_req, res) => {
     const demoData = [
       {
-        name: "Datafordeler – Systemadgang",
-        system: "Datafordeler",
-        certType: "FOCES3",
-        issuedDate: "2023-01-15",
-        expiryDate: "2026-01-15",
-        serialNumber: "DF-2023-001",
-        notes: "Bruges til BBR og Matrikeldata API-kald",
+        name: "MitID Erhverv signeringscertifikat",
+        provider: "MitID Erhverv",
+        certificateType: "OCES virksomhed",
+        issuedDate: "2024-02-15",
+        expiryDate: "2026-02-15",
+        referenceNumber: "OCES-2024-001",
+        notes: "Bruges til virksomhedssignering og bevarer samme fornyelsesflow som andre certifikater i appen.",
         status: "expiring" as const,
       },
       {
-        name: "Digital Post – Afsenderautorisering",
-        system: "Digital Post",
-        certType: "FOCES3",
-        issuedDate: "2023-04-01",
+        name: "SFTP integrationscertifikat",
+        provider: "Sectigo",
+        certificateType: "Client Authentication",
+        issuedDate: "2024-04-01",
         expiryDate: "2026-04-01",
-        serialNumber: "DP-2023-042",
-        notes: "Afsendelse af Digital Post fra fagsystem",
+        referenceNumber: "SFTP-2024-042",
+        notes: "Anvendes til filudveksling med ekstern partner.",
         status: "active" as const,
       },
       {
-        name: "Tinglysning – Anmelderrettighed",
-        system: "Tinglysning",
-        certType: "VOCES3",
-        issuedDate: "2023-06-10",
+        name: "E-mail signeringscertifikat",
+        provider: "DigiCert",
+        certificateType: "S/MIME",
+        issuedDate: "2024-06-10",
         expiryDate: "2026-06-10",
-        serialNumber: "TL-2023-198",
-        notes: "Systemanmeldelse af pantedokumenter",
+        referenceNumber: "MAIL-2024-198",
+        notes: "Beskytter signering af udgående kundekommunikation.",
         status: "active" as const,
       },
       {
-        name: "MitID Erhverv – Intern systemadgang",
-        system: "MitID Erhverv",
-        certType: "MOCES3",
-        issuedDate: "2023-09-20",
+        name: "Intern serviceidentitet",
+        provider: "Microsoft CA",
+        certificateType: "Code Signing",
+        issuedDate: "2024-09-20",
         expiryDate: "2026-09-20",
-        serialNumber: "ME-2023-077",
-        notes: "Adgang til intern selvbetjening",
+        referenceNumber: "CODE-2024-077",
+        notes: "Bruges til signering af interne releases og scripts.",
         status: "active" as const,
       },
     ];
 
     const created = demoData.map((d) => {
       const cert = storage.createCertificate(d);
-      storage.seedDefaultChecklist(cert.id, cert.system);
+      storage.seedDefaultChecklist(cert.id, cert.provider);
       return cert;
     });
 

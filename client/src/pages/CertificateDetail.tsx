@@ -22,36 +22,44 @@ import { useParams } from "wouter";
 type CertWithStatus = Certificate & { status: "active" | "expiring" | "expired" | "renewed"; daysUntilExpiry: number };
 
 const CATEGORY_LABELS: Record<string, string> = {
-  generelt: "Generelle trin",
-  mitid_erhverv: "MitID Erhverv – Bestilling",
-  datafordeler: "Datafordeler – Integration",
-  digital_post: "Digital Post – Integration",
-  tinglysning: "Tinglysning – Integration",
+  lifecycle: "Livscyklus",
+  provider: "Udsteder",
+  delivery: "Distribution",
+  compliance: "Dokumentation",
 };
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-  generelt: <Shield className="w-3.5 h-3.5" />,
-  mitid_erhverv: <CreditCard className="w-3.5 h-3.5" />,
-  datafordeler: <Database className="w-3.5 h-3.5" />,
-  digital_post: <Mail className="w-3.5 h-3.5" />,
-  tinglysning: <Building2 className="w-3.5 h-3.5" />,
+  lifecycle: <Shield className="w-3.5 h-3.5" />,
+  provider: <Building2 className="w-3.5 h-3.5" />,
+  delivery: <Database className="w-3.5 h-3.5" />,
+  compliance: <Info className="w-3.5 h-3.5" />,
 };
 
 const EXTERNAL_LINKS: Record<string, { label: string; url: string }[]> = {
-  datafordeler: [
-    { label: "Datafordeler selvbetjening", url: "https://datafordeler.dk/selvbetjening/" },
-    { label: "Datafordeler dokumentation", url: "https://datafordeler.dk/vejledning/" },
-  ],
-  digital_post: [
-    { label: "Digital Post løsningsplatform", url: "https://digitaliser.dk/digital-post" },
-    { label: "Digitaliseringsstyrelsen", url: "https://www.digitaliseringsstyrelsen.dk" },
-  ],
-  tinglysning: [
-    { label: "Tinglysning.dk", url: "https://www.tinglysning.dk" },
-    { label: "Tinglysningsretten support", url: "https://tinglysningsretten.dk/kontakt" },
-  ],
   mitid_erhverv: [
-    { label: "MitID Erhverv", url: "https://erhverv.mitid.dk" },
+    { label: "MitID Erhverv", url: "https://www.mitid-erhverv.dk/" },
+    { label: "MitID Erhverv support", url: "https://www.mitid-erhverv.dk/hjaelp/" },
+  ],
+  nets_danid: [
+    { label: "Nets DanID", url: "https://www.nets.eu/dk-da/Pages/default.aspx" },
+  ],
+  globalsign: [
+    { label: "GlobalSign support", url: "https://support.globalsign.com/" },
+    { label: "GlobalSign certificate lifecycle", url: "https://www.globalsign.com/en/resources" },
+  ],
+  digicert: [
+    { label: "DigiCert documentation", url: "https://docs.digicert.com/" },
+    { label: "DigiCert lifecycle manager", url: "https://www.digicert.com/" },
+  ],
+  sectigo: [
+    { label: "Sectigo support", url: "https://support.sectigo.com/" },
+    { label: "Sectigo knowledge base", url: "https://sectigo.com/resources-library" },
+  ],
+  microsoft_ca: [
+    { label: "Microsoft PKI guidance", url: "https://learn.microsoft.com/" },
+  ],
+  intern_ca: [
+    { label: "Intern CA runbook", url: "https://example.invalid/internal-ca-runbook" },
   ],
 };
 
@@ -61,30 +69,30 @@ function statusBanner(status: string, days: number) {
     text: "text-red-700 dark:text-red-400",
     icon: <XCircle className="w-5 h-5" />,
     title: "Certifikat er udløbet",
-    desc: "Dette certifikat er ikke længere gyldigt. Bestil et nyt certifikat hurtigst muligt for at genoprette integrationer.",
+    desc: "Dette certifikat er ikke længere gyldigt. Genudsted eller erstat det hurtigst muligt for at undga driftsforstyrrelser.",
   };
   if (status === "expiring") return {
     bg: "bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900",
     text: "text-amber-700 dark:text-amber-400",
     icon: <AlertTriangle className="w-5 h-5" />,
     title: `Udløber om ${days} dage`,
-    desc: "Igangsæt fornyelsesprocessen nu. Gennemfør tjeklisten for at sikre en problemfri overgang.",
+    desc: "Start fornyelse eller genudstedelse nu. Gennemfor tjeklisten for at sikre en kontrolleret overgang.",
   };
   return {
     bg: "bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-900",
     text: "text-green-700 dark:text-green-400",
     icon: <CheckCircle2 className="w-5 h-5" />,
-    title: `Aktivt certifikat — ${days} dage til udløb`,
-    desc: "Certifikatet er gyldigt. Fornyelse anbefales 90 dage før udløb.",
+    title: `Aktivt certifikat - ${days} dage til udlob`,
+    desc: "Certifikatet er gyldigt. Planlaeg opfolgning i god tid inden udlob.",
   };
 }
 
 function RenewalTimeline({ expiryDate, daysUntilExpiry }: { expiryDate: string; daysUntilExpiry: number }) {
   const milestones = [
-    { days: 90, label: "Igangsæt fornyelse", desc: "Bestil nyt certifikat i MitID Erhverv", done: daysUntilExpiry <= 90 },
-    { days: 60, label: "Download certifikat", desc: "Hent .p12-fil og test i testmiljø", done: daysUntilExpiry <= 60 },
-    { days: 30, label: "Opdatér systemer", desc: "Installér certifikat i alle integrationer", done: daysUntilExpiry <= 30 },
-    { days: 14, label: "Verifikation", desc: "Test alle integrationer og bekræft drift", done: daysUntilExpiry <= 14 },
+    { days: 90, label: "Start fornyelse", desc: "Bekraeft bestillings- eller genudstedelsesproces hos udstederen", done: daysUntilExpiry <= 90 },
+    { days: 60, label: "Klargor materiale", desc: "Hent certifikat, kaede og eventuelle noegler til testmiljo", done: daysUntilExpiry <= 60 },
+    { days: 30, label: "Opdater systemer", desc: "Installer certifikatet i alle beroerte miljoer og integrationer", done: daysUntilExpiry <= 30 },
+    { days: 14, label: "Verifikation", desc: "Test, overvaag og bekraeft at alt fungerer som forventet", done: daysUntilExpiry <= 14 },
     { days: 0, label: "Udløb", desc: new Date(expiryDate).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" }), done: daysUntilExpiry <= 0 },
   ];
 
@@ -282,8 +290,8 @@ export default function CertificateDetail() {
   );
 
   const banner = statusBanner(cert.status, cert.daysUntilExpiry);
-  const systemKey = cert.system.toLowerCase().replace(/\s+/g, "_").replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a");
-  const links = EXTERNAL_LINKS[systemKey] || EXTERNAL_LINKS[Object.keys(EXTERNAL_LINKS).find(k => cert.system.toLowerCase().includes(k)) || "mitid_erhverv"] || [];
+  const providerKey = cert.provider.toLowerCase().replace(/\s+/g, "_").replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a");
+  const links = EXTERNAL_LINKS[providerKey] || [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -298,7 +306,7 @@ export default function CertificateDetail() {
             </Link>
             <div>
               <h1 className="text-sm font-semibold text-foreground leading-tight truncate max-w-xs">{cert.name}</h1>
-              <p className="text-xs text-muted-foreground">{cert.system} · {cert.certType}</p>
+              <p className="text-xs text-muted-foreground">{cert.provider} · {cert.certificateType}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -323,8 +331,8 @@ export default function CertificateDetail() {
         {/* Metadata */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           {[
-            { label: "Certifikattype", value: cert.certType },
-            { label: "System", value: cert.system },
+            { label: "Certifikattype", value: cert.certificateType },
+            { label: "Udsteder", value: cert.provider },
             { label: "Udstedt", value: new Date(cert.issuedDate).toLocaleDateString("da-DK") },
             { label: "Udløber", value: new Date(cert.expiryDate).toLocaleDateString("da-DK") },
           ].map(({ label, value }) => (
@@ -337,9 +345,9 @@ export default function CertificateDetail() {
           ))}
         </div>
 
-        {cert.serialNumber && (
+        {cert.referenceNumber && (
           <p className="text-xs text-muted-foreground mb-6">
-            <span className="font-medium">Serienummer:</span> {cert.serialNumber}
+            <span className="font-medium">Reference:</span> {cert.referenceNumber}
             {cert.notes && <span className="ml-3">{cert.notes}</span>}
           </p>
         )}
@@ -360,7 +368,7 @@ export default function CertificateDetail() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Clock className="w-4 h-4 text-primary" />
-                  Fornyelsestidslinje
+                  Certifikatlivscyklus
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -374,11 +382,11 @@ export default function CertificateDetail() {
                 <p className="text-xs font-semibold text-foreground">Anbefalede påmindelsestidspunkter</p>
                 <div className="space-y-1.5">
                   {[
-                    { label: "90 dage", desc: "Bestil nyt certifikat i MitID Erhverv", urgent: false },
-                    { label: "60 dage", desc: "Download og test nyt certifikat", urgent: false },
-                    { label: "30 dage", desc: "Opdatér alle systemer", urgent: true },
-                    { label: "14 dage", desc: "Gennemfør final verifikation", urgent: true },
-                    { label: "7 dage", desc: "Nødberedskab — klar til øjeblikkelig handling", urgent: true },
+                    { label: "90 dage", desc: "Start bestilling eller genudstedelse", urgent: false },
+                    { label: "60 dage", desc: "Klargor materiale og test", urgent: false },
+                    { label: "30 dage", desc: "Opdater alle beroerte systemer", urgent: true },
+                    { label: "14 dage", desc: "Gennemfor endelig verifikation", urgent: true },
+                    { label: "7 dage", desc: "Forbered rollback eller noedberedskab", urgent: true },
                   ].map(({ label, desc, urgent }) => (
                     <div key={label} className="flex items-center gap-2">
                       <span className={`text-xs font-mono px-1.5 py-0.5 rounded ${urgent ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"}`}>
@@ -398,11 +406,14 @@ export default function CertificateDetail() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-primary" />
-                    MitID Erhverv — Certifikatbestilling
+                    Generelle ressourcer
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  {EXTERNAL_LINKS.mitid_erhverv.map((link) => (
+                  {[
+                    { label: "OWASP Transport Layer Protection", url: "https://cheatsheetseries.owasp.org/" },
+                    { label: "Mozilla SSL Configuration Generator", url: "https://ssl-config.mozilla.org/" },
+                  ].map((link) => (
                     <a
                       key={link.url}
                       href={link.url}
@@ -416,15 +427,13 @@ export default function CertificateDetail() {
                     </a>
                   ))}
                   <div className="pt-2 border-t border-border">
-                    <p className="text-xs font-medium text-foreground mb-2">Trin-for-trin vejledning:</p>
+                    <p className="text-xs font-medium text-foreground mb-2">Generel huskeliste:</p>
                     <ol className="space-y-1.5 text-xs text-muted-foreground list-decimal list-inside">
-                      <li>Log ind på <strong>erhverv.mitid.dk</strong> med NemID/MitID</li>
-                      <li>Gå til <strong>Administration → Certifikater</strong></li>
-                      <li>Klik <strong>Bestil nyt certifikat</strong> og vælg type (FOCES3/VOCES3/MOCES3)</li>
-                      <li>Angiv CVR-nummer og ansvarlig kontaktperson</li>
-                      <li>Signér bestillingen med MitID-appen</li>
-                      <li>Modtag certifikat (.p12) via sikker mail</li>
-                      <li>Adgangskode sendes separat til kontaktpersonen</li>
+                      <li>Bekraeft fornyelseskrav hos udsteder eller intern CA</li>
+                      <li>Dokumenter hvor certifikatet bruges i infrastruktur og integrationer</li>
+                      <li>Test installation, trust chain og eventuel klientautentifikation</li>
+                      <li>Planlaeg rollout, overvagning og rollback</li>
+                      <li>Opdater reference, noter og ny udlobsdato efter gennemfort skifte</li>
                     </ol>
                   </div>
                 </CardContent>
@@ -434,8 +443,8 @@ export default function CertificateDetail() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      {CATEGORY_ICONS[systemKey] || <Shield className="w-4 h-4" />}
-                      {cert.system} — Ressourcer
+                      {CATEGORY_ICONS[providerKey] || <Shield className="w-4 h-4" />}
+                      {cert.provider} — Ressourcer
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
@@ -462,11 +471,13 @@ export default function CertificateDetail() {
                     <div>
                       <p className="text-xs font-medium text-foreground mb-1">Certifikattyper</p>
                       <dl className="space-y-1 text-xs text-muted-foreground">
-                        <div><dt className="inline font-semibold">FOCES3</dt><dd className="inline"> — Funktionscertifikat til system-til-system kommunikation (automatiske processer)</dd></div>
+                        <div><dt className="inline font-semibold">OCES</dt><dd className="inline"> — Kan bruges til virksomhed, medarbejder og funktionscertifikater med samme opfolgning og tjekliste som andre certifikater i appen</dd></div>
                         <br />
-                        <div><dt className="inline font-semibold">VOCES3</dt><dd className="inline"> — Virksomhedscertifikat til at repræsentere en juridisk enhed</dd></div>
+                        <div><dt className="inline font-semibold">TLS/SSL</dt><dd className="inline"> — Beskytter HTTPS, load balancers og offentlige endpoints</dd></div>
                         <br />
-                        <div><dt className="inline font-semibold">MOCES3</dt><dd className="inline"> — Medarbejdercertifikat til individuelle medarbejdere</dd></div>
+                        <div><dt className="inline font-semibold">Client Authentication</dt><dd className="inline"> — Bruges til mTLS, SFTP eller anden klientidentitet</dd></div>
+                        <br />
+                        <div><dt className="inline font-semibold">Code Signing / S/MIME</dt><dd className="inline"> — Bruges til signering af software, scripts eller e-mail</dd></div>
                       </dl>
                     </div>
                   </div>

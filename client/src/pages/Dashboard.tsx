@@ -21,14 +21,38 @@ import type { Certificate } from "@shared/schema";
 
 type CertWithStatus = Certificate & { status: "active" | "expiring" | "expired" | "renewed"; daysUntilExpiry: number };
 
-const SYSTEMS = ["Datafordeler", "Digital Post", "Tinglysning", "MitID Erhverv", "Andet"];
-const CERT_TYPES = ["FOCES3", "VOCES3", "MOCES3"];
+const PROVIDERS = [
+  "MitID Erhverv",
+  "Nets DanID",
+  "GlobalSign",
+  "DigiCert",
+  "Sectigo",
+  "Let's Encrypt",
+  "Microsoft CA",
+  "Intern CA",
+  "Anden",
+];
+const CERTIFICATE_TYPES = [
+  "OCES virksomhed",
+  "OCES medarbejder",
+  "OCES funktionscertifikat",
+  "TLS/SSL",
+  "Client Authentication",
+  "Code Signing",
+  "S/MIME",
+  "Document Signing",
+  "Andet",
+];
 
-const systemIcon: Record<string, React.ReactNode> = {
-  Datafordeler: <Database className="w-4 h-4" />,
-  "Digital Post": <Mail className="w-4 h-4" />,
-  Tinglysning: <Building2 className="w-4 h-4" />,
+const providerIcon: Record<string, React.ReactNode> = {
+  GlobalSign: <Shield className="w-4 h-4" />,
+  DigiCert: <Shield className="w-4 h-4" />,
+  Sectigo: <Shield className="w-4 h-4" />,
+  "Let's Encrypt": <Shield className="w-4 h-4" />,
   "MitID Erhverv": <CreditCard className="w-4 h-4" />,
+  "Nets DanID": <CreditCard className="w-4 h-4" />,
+  "Microsoft CA": <Building2 className="w-4 h-4" />,
+  "Intern CA": <Database className="w-4 h-4" />,
 };
 
 function statusConfig(status: string, days: number) {
@@ -106,7 +130,7 @@ function TimelineBar({ certs }: { certs: CertWithStatus[] }) {
                     style={{ left: `${startPct}%`, width: `${Math.max(2, endPct - startPct)}%` }}
                     title={`${cert.issuedDate} → ${cert.expiryDate}`}
                   >
-                    {(endPct - startPct) > 8 ? cert.certType : ""}
+                    {(endPct - startPct) > 8 ? cert.certificateType : ""}
                   </div>
                 </div>
                 <div className="w-28 text-right">
@@ -127,9 +151,9 @@ function AddCertDialog({ onSuccess }: { onSuccess: () => void }) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const [form, setForm] = useState({
-    name: "", system: "", certType: "FOCES3",
+    name: "", provider: "", certificateType: "OCES virksomhed",
     issuedDate: "2023-01-01", expiryDate: "2026-01-01",
-    serialNumber: "", notes: "", status: "active",
+    referenceNumber: "", notes: "", status: "active",
   });
 
   const mutation = useMutation({
@@ -151,38 +175,38 @@ function AddCertDialog({ onSuccess }: { onSuccess: () => void }) {
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Nyt OCES3-certifikat</DialogTitle>
+          <DialogTitle>Nyt certifikat</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 mt-2">
           <div>
             <Label>Navn / formål</Label>
             <Input
               data-testid="input-cert-name"
-              placeholder="fx Datafordeler – Systemadgang"
+              placeholder="fx Produktion API-gateway"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>System</Label>
-              <Select value={form.system} onValueChange={(v) => setForm((f) => ({ ...f, system: v }))}>
-                <SelectTrigger data-testid="select-system">
-                  <SelectValue placeholder="Vælg system" />
+              <Label>Udsteder / leverandør</Label>
+              <Select value={form.provider} onValueChange={(v) => setForm((f) => ({ ...f, provider: v }))}>
+                <SelectTrigger data-testid="select-provider">
+                  <SelectValue placeholder="Vælg udsteder" />
                 </SelectTrigger>
                 <SelectContent>
-                  {SYSTEMS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {PROVIDERS.map((provider) => <SelectItem key={provider} value={provider}>{provider}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
               <Label>Certifikattype</Label>
-              <Select value={form.certType} onValueChange={(v) => setForm((f) => ({ ...f, certType: v }))}>
+              <Select value={form.certificateType} onValueChange={(v) => setForm((f) => ({ ...f, certificateType: v }))}>
                 <SelectTrigger data-testid="select-cert-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CERT_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  {CERTIFICATE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -198,12 +222,12 @@ function AddCertDialog({ onSuccess }: { onSuccess: () => void }) {
             </div>
           </div>
           <div>
-            <Label>Serienummer (valgfrit)</Label>
+            <Label>Reference / serienummer (valgfrit)</Label>
             <Input
               data-testid="input-serial"
-              placeholder="fx DF-2023-001"
-              value={form.serialNumber}
-              onChange={(e) => setForm((f) => ({ ...f, serialNumber: e.target.value }))}
+              placeholder="fx TLS-2024-001"
+              value={form.referenceNumber}
+              onChange={(e) => setForm((f) => ({ ...f, referenceNumber: e.target.value }))}
             />
           </div>
           <div>
@@ -218,7 +242,7 @@ function AddCertDialog({ onSuccess }: { onSuccess: () => void }) {
           <Button
             data-testid="button-submit-cert"
             className="w-full"
-            disabled={!form.name || !form.system || mutation.isPending}
+            disabled={!form.name || !form.provider || mutation.isPending}
             onClick={() => mutation.mutate(form)}
           >
             {mutation.isPending ? "Opretter..." : "Opret certifikat"}
@@ -241,7 +265,7 @@ export default function Dashboard() {
     mutationFn: () => apiRequest("POST", "/api/seed", {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/certificates"] });
-      toast({ title: "Demo-data indlæst", description: "4 eksempelcertifikater er oprettet med tjeklister." });
+      toast({ title: "Demo-data indlæst", description: "4 eksempelcertifikater er oprettet med standardtjeklister." });
     },
   });
 
@@ -263,7 +287,7 @@ export default function Dashboard() {
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {/* Logo */}
-            <svg aria-label="OCES3 Manager" viewBox="0 0 32 32" fill="none" className="w-8 h-8">
+            <svg aria-label="Certificate Manager" viewBox="0 0 32 32" fill="none" className="w-8 h-8">
               <rect x="2" y="2" width="28" height="28" rx="6" fill="hsl(var(--primary))" />
               <rect x="8" y="10" width="16" height="2.5" rx="1.25" fill="white" opacity="0.9" />
               <rect x="8" y="14.75" width="12" height="2.5" rx="1.25" fill="white" opacity="0.7" />
@@ -272,8 +296,8 @@ export default function Dashboard() {
               <path d="M21.5 22l2 2 3-3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div>
-              <h1 className="text-sm font-semibold text-foreground leading-tight">OCES3 Certifikat Manager</h1>
-              <p className="text-xs text-muted-foreground">MitID Erhverv · 2026</p>
+              <h1 className="text-sm font-semibold text-foreground leading-tight">Certifikat Manager</h1>
+              <p className="text-xs text-muted-foreground">Overblik over certifikater og fornyelser</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -362,7 +386,7 @@ export default function Dashboard() {
             <CardContent className="flex flex-col items-center justify-center py-12 text-center">
               <Shield className="w-10 h-10 text-muted-foreground/40 mb-3" />
               <p className="text-sm font-medium text-muted-foreground mb-1">Ingen certifikater registreret</p>
-              <p className="text-xs text-muted-foreground/70 mb-4">Tilføj et OCES3-certifikat eller indlæs demo-data</p>
+              <p className="text-xs text-muted-foreground/70 mb-4">Tilføj et certifikat eller indlæs demo-data</p>
               <Button
                 variant="outline"
                 size="sm"
@@ -394,17 +418,17 @@ export default function Dashboard() {
                           cert.status === "expiring" ? "bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400" :
                           "bg-primary/10 text-primary"
                         }`}>
-                          {systemIcon[cert.system] || <Shield className="w-4 h-4" />}
+                          {providerIcon[cert.provider] || <Shield className="w-4 h-4" />}
                         </div>
 
                         {/* Info */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
                             <p className="text-sm font-medium text-foreground truncate">{cert.name}</p>
-                            <span className="text-xs text-muted-foreground shrink-0">{cert.certType}</span>
+                            <span className="text-xs text-muted-foreground shrink-0">{cert.certificateType}</span>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {cert.system} · Udløber {new Date(cert.expiryDate).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" })}
+                            {cert.provider} · Udløber {new Date(cert.expiryDate).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" })}
                           </p>
                         </div>
 
@@ -451,7 +475,7 @@ export default function Dashboard() {
                             />
                           </div>
                           <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                            Fornyelse anbefales — {cert.daysUntilExpiry} dage til udløb
+                            Opfølgning anbefales — {cert.daysUntilExpiry} dage til udløb
                           </p>
                         </div>
                       )}
@@ -470,11 +494,11 @@ export default function Dashboard() {
                 <Shield className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-foreground mb-1">Om OCES3-certifikater</p>
+                <p className="text-xs font-semibold text-foreground mb-1">Om certifikatstyring</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  OCES3-certifikater (FOCES3, VOCES3, MOCES3) udstedes via MitID Erhverv og er gyldige i 3 år.
-                  Certifikater udstedt i 2023 udløber i 2026. Fornyelse bør initieres <strong>mindst 90 dage før udløb</strong> for
-                  at undgå driftsafbrydelser i integrationer mod Datafordeleren, Digital Post og Tinglysningen.
+                  Brug appen til at holde styr på udstedere, typer, udløbsdatoer og driftsnoter for alle certifikater.
+                  Det anbefales at starte fornyelse eller genudstedelse <strong>mindst 90 dage før udløb</strong>, så der er tid til
+                  test, distribution og dokumentation uden driftsafbrydelser.
                 </p>
               </div>
             </div>

@@ -19,7 +19,7 @@ RUN npm prune --omit=dev
 FROM node:20-bookworm-slim AS runtime
 
 ENV NODE_ENV=production
-ENV PORT=5000
+ENV PORT=5006
 ENV DB_PATH=/data/oces3.db
 
 WORKDIR /app
@@ -32,7 +32,7 @@ COPY --from=build /app/dist ./dist
 
 USER node
 
-EXPOSE 5000
+EXPOSE 5006
 
 CMD ["node", "dist/index.cjs"]
 
