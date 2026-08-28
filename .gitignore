@@ -3,6 +3,8 @@ dist/
 .DS_Store
 .env
 .env.*
+!.env.example
+!.env.tpl
 *.db
 *.db-*
 .tmp-docker-data/
