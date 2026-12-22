@@ -26,10 +26,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          pr_json="$(gh pr list --repo "$REPO" --state open --json number,author,headRefOid,title,body,labels --limit 100)"
-          pr_number="$(PR_JSON="$pr_json" HEAD_SHA="$HEAD_SHA" python3 - <<'PY'
-          import json, os
-          prs = json.loads(os.environ["PR_JSON"])
+          workdir="$(mktemp -d)"
+          gh pr list --repo "$REPO" --state open --json number,author,headRefOid --limit 100 > "$workdir/prs.json"
+
+          pr_number="$(HEAD_SHA="$HEAD_SHA" python3 - "$workdir/prs.json" <<'PY'
+          import json, os, sys
+          prs = json.load(open(sys.argv[1], encoding="utf-8"))
           sha = os.environ["HEAD_SHA"]
           for pr in prs:
               author = (pr.get("author") or {}).get("login") or ""
@@ -44,11 +46,11 @@ jobs:
             exit 0
           fi
 
-          pr="$(gh pr view "$pr_number" --repo "$REPO" --json number,title,body,author,labels)"
-          decision="$(PR_JSON="$pr" python3 - <<'PY'
-          import json, os, re, sys
+          gh pr view "$pr_number" --repo "$REPO" --json number,title,body,author,labels > "$workdir/pr.json"
+          decision="$(python3 - "$workdir/pr.json" <<'PY'
+          import json, re, sys
 
-          pr = json.loads(os.environ["PR_JSON"])
+          pr = json.load(open(sys.argv[1], encoding="utf-8"))
           title = pr.get("title") or ""
           body = (pr.get("body") or "").lower()
           labels = {(label.get("name") or "").lower() for label in pr.get("labels") or []}
