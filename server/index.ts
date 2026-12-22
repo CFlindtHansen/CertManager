@@ -23,6 +23,10 @@ if (!adminUsername || !adminPassword || !sessionSecret) {
   );
 }
 
+if (secureCookies) {
+  app.set("trust proxy", 1);
+}
+
 declare module "http" {
   interface IncomingMessage {
     rawBody: unknown;
