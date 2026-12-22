@@ -1,0 +1,107 @@
+name: Auto-merge dependency security updates
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  automerge:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge eligible Dependabot security PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          DISPATCH_DEPLOY: "true"
+        run: |
+          set -euo pipefail
+
+          pr_json="$(gh pr list --repo "$REPO" --state open --json number,author,headRefOid,title,body,labels --limit 100)"
+          pr_number="$(PR_JSON="$pr_json" HEAD_SHA="$HEAD_SHA" python3 - <<'PY'
+          import json, os
+          prs = json.loads(os.environ["PR_JSON"])
+          sha = os.environ["HEAD_SHA"]
+          for pr in prs:
+              author = (pr.get("author") or {}).get("login") or ""
+              if pr.get("headRefOid") == sha and author in {"dependabot[bot]", "app/dependabot"}:
+                  print(pr["number"])
+                  break
+          PY
+          )"
+
+          if [[ -z "${pr_number}" ]]; then
+            echo "No open Dependabot PR for ${HEAD_SHA}; skipping."
+            exit 0
+          fi
+
+          pr="$(gh pr view "$pr_number" --repo "$REPO" --json number,title,body,author,labels)"
+          decision="$(PR_JSON="$pr" python3 - <<'PY'
+          import json, os, re, sys
+
+          pr = json.loads(os.environ["PR_JSON"])
+          title = pr.get("title") or ""
+          body = (pr.get("body") or "").lower()
+          labels = {(label.get("name") or "").lower() for label in pr.get("labels") or []}
+
+          security = (
+              "security" in labels
+              or "vulnerability" in body
+              or "ghsa-" in body
+              or "cve-" in body
+              or "security advisory" in body
+              or "dependabot alert" in body
+          )
+          if not security:
+              print("skip:not-security")
+              sys.exit(0)
+
+          if re.search(r"\bgroup\b", title, re.I) or re.search(r"with \d+ updates?", title, re.I):
+              print("skip:grouped")
+              sys.exit(0)
+
+          match = re.search(r"from\s+v?([^\s]+)\s+to\s+v?([^\s]+)", title, re.I)
+          if not match:
+              print("skip:unparsed-versions")
+              sys.exit(0)
+
+          def parts(raw: str):
+              cleaned = re.sub(r"[^0-9.].*$", "", raw.lstrip("vV"))
+              nums = [int(p) for p in cleaned.split(".") if p.isdigit()]
+              while len(nums) < 3:
+                  nums.append(0)
+              return nums[:3]
+
+          old, new = parts(match.group(1)), parts(match.group(2))
+          if new[0] != old[0]:
+              print("skip:major")
+              sys.exit(0)
+
+          print("merge")
+          PY
+          )"
+
+          echo "PR #${pr_number}: ${decision}"
+          case "$decision" in
+            merge)
+              gh pr merge "$pr_number" --repo "$REPO" --squash --delete-branch
+              if [[ "${DISPATCH_DEPLOY}" == "true" ]]; then
+                gh workflow run deploy.yml --repo "$REPO" --ref main
+                echo "Dispatched deploy.yml on main"
+              else
+                echo "Deploy dispatch disabled for this repository"
+              fi
+              ;;
+            *)
+              echo "Leaving PR #${pr_number} open (${decision})"
+              ;;
+          esac
