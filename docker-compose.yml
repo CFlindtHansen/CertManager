@@ -1,3 +1,4 @@
+# Secrets: op run --env-file=.env.tpl -- docker compose up -d
 services:
   app:
     build:
@@ -13,7 +14,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
     ports:
-      - "${PORT:-5006}:${PORT:-5006}"
+      - "127.0.0.1:${PORT:-5006}:${PORT:-5006}"
     volumes:
       - oces3_data:/data
     restart: unless-stopped
