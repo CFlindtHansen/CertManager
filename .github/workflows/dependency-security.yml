@@ -49,44 +49,18 @@ jobs:
             exit 0
           fi
 
-          gh pr view "$pr_number" --repo "$REPO" --json number,title,body,author,labels > "$workdir/pr.json"
+          gh pr view "$pr_number" --repo "$REPO" --json number,title,author > "$workdir/pr.json"
           decision="$(python3 - "$workdir/pr.json" <<'PY'
-          import json, re, sys
+          import json, sys
 
           pr = json.load(open(sys.argv[1], encoding="utf-8"))
-          title = pr.get("title") or ""
-          body = (pr.get("body") or "").lower()
-          labels = {(label.get("name") or "").lower() for label in pr.get("labels") or []}
-
           author = ((pr.get("author") or {}).get("login") or "").lower()
           # Version updates are disabled, so Dependabot PRs are security updates.
-          security = author in {"dependabot", "dependabot[bot]", "app/dependabot"}
-          if not security:
+          # Security PRs merge after green CI, including grouped and major updates.
+          if author in {"dependabot", "dependabot[bot]", "app/dependabot"}:
+              print("merge")
+          else:
               print("skip:not-security")
-              sys.exit(0)
-
-          if re.search(r"\bgroup\b", title, re.I) or re.search(r"with \d+ updates?", title, re.I):
-              print("skip:grouped")
-              sys.exit(0)
-
-          match = re.search(r"from\s+v?([^\s]+)\s+to\s+v?([^\s]+)", title, re.I)
-          if not match:
-              print("skip:unparsed-versions")
-              sys.exit(0)
-
-          def parts(raw: str):
-              cleaned = re.sub(r"[^0-9.].*$", "", raw.lstrip("vV"))
-              nums = [int(p) for p in cleaned.split(".") if p.isdigit()]
-              while len(nums) < 3:
-                  nums.append(0)
-              return nums[:3]
-
-          old, new = parts(match.group(1)), parts(match.group(2))
-          if new[0] != old[0]:
-              print("skip:major")
-              sys.exit(0)
-
-          print("merge")
           PY
           )"
 
