@@ -60,6 +60,8 @@ jobs:
               or "cve-" in body
               or "security advisory" in body
               or "dependabot alert" in body
+              or "automated security fix" in body
+              or "security alerts" in body
           )
           if not security:
               print("skip:not-security")
