@@ -16,6 +16,9 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: dependency-security-automerge-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - name: Merge eligible Dependabot security PR
         env:
@@ -90,7 +93,29 @@ jobs:
           echo "PR #${pr_number}: ${decision}"
           case "$decision" in
             merge)
-              gh pr merge "$pr_number" --repo "$REPO" --squash --delete-branch
+              merged=0
+              for attempt in 1 2 3 4 5 6 7 8; do
+                if merge_output="$(gh pr merge "$pr_number" --repo "$REPO" --squash --delete-branch 2>&1)"; then
+                  printf '%s\n' "$merge_output"
+                  merged=1
+                  break
+                fi
+                printf '%s\n' "$merge_output"
+                if grep -qiE 'merge conflict|not mergeable|Pull Request is not mergeable' <<<"$merge_output"; then
+                  echo "Leaving PR #${pr_number} open because it is not mergeable yet."
+                  exit 0
+                fi
+                if grep -qiE 'Base branch was modified|try the merge again|was submitted too quickly|Head branch is out of date' <<<"$merge_output"; then
+                  echo "Retrying merge of PR #${pr_number} (attempt ${attempt})"
+                  sleep $((attempt * 4))
+                  continue
+                fi
+                exit 1
+              done
+              if [[ "$merged" -ne 1 ]]; then
+                echo "Failed to merge PR #${pr_number} after retries"
+                exit 1
+              fi
               if [[ "${DISPATCH_DEPLOY}" == "true" ]]; then
                 gh workflow run deploy.yml --repo "$REPO" --ref main
                 echo "Dispatched deploy.yml on main"
