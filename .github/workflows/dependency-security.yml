@@ -33,7 +33,7 @@ jobs:
           sha = os.environ["HEAD_SHA"]
           for pr in prs:
               author = (pr.get("author") or {}).get("login") or ""
-              if pr.get("headRefOid") == sha and author in {"dependabot[bot]", "app/dependabot"}:
+              if pr.get("headRefOid") == sha and author in {"dependabot", "dependabot[bot]", "app/dependabot"}:
                   print(pr["number"])
                   break
           PY
