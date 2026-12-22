@@ -55,16 +55,9 @@ jobs:
           body = (pr.get("body") or "").lower()
           labels = {(label.get("name") or "").lower() for label in pr.get("labels") or []}
 
-          security = (
-              "security" in labels
-              or "vulnerability" in body
-              or "ghsa-" in body
-              or "cve-" in body
-              or "security advisory" in body
-              or "dependabot alert" in body
-              or "automated security fix" in body
-              or "security alerts" in body
-          )
+          author = ((pr.get("author") or {}).get("login") or "").lower()
+          # Version updates are disabled, so Dependabot PRs are security updates.
+          security = author in {"dependabot", "dependabot[bot]", "app/dependabot"}
           if not security:
               print("skip:not-security")
               sys.exit(0)
